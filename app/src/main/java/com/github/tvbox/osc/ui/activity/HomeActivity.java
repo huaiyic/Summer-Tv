@@ -50,6 +50,7 @@ import com.github.tvbox.osc.bean.SourceBean;
 import com.github.tvbox.osc.commercial.AdPlacement;
 import com.github.tvbox.osc.commercial.MonetizationManager;
 import com.github.tvbox.osc.event.RefreshEvent;
+import com.github.tvbox.osc.live.LiveRepository;
 import com.github.tvbox.osc.server.ControlManager;
 import com.github.tvbox.osc.ui.adapter.HomePageAdapter;
 import com.github.tvbox.osc.ui.adapter.SelectDialogAdapter;
@@ -733,7 +734,7 @@ public class HomeActivity extends BaseActivity {
     private void showNoConfigGuide() {
         if (isFinishing() || noConfigGuideShown) return;
         noConfigGuideShown = true;
-        final TipDialog[] holder = new TipDialog[1];
+        final TipDialog[] holder = new TipDialog(1);
         holder[0] = new TipDialog(HomeActivity.this,
                 getString(R.string.hm_no_config),
                 getString(R.string.hm_no_config_goto),
@@ -938,6 +939,17 @@ public class HomeActivity extends BaseActivity {
                 currentView.findViewById(R.id.tvFilter).setVisibility(grid.hasFilters() ? View.VISIBLE : View.GONE);
                 if (grid.hasFilters()) showFilterIcon(grid.selectedFilterCount());
             }
+        } else if (event.type == RefreshEvent.TYPE_API_URL_CHANGE) {
+            // 点播配置源地址变更：清空配置加载状态并回到首页重新拉取配置
+            dataInitOk = false;
+            jarInitOk = false;
+            reloadHome();
+        } else if (event.type == RefreshEvent.TYPE_LIVE_URL_CHANGE) {
+            // 直播订阅地址变更：标记直播列表过期，下次进入直播时重新合并加载
+            LiveRepository.get().markStale();
+        } else if (event.type == RefreshEvent.TYPE_EPG_URL_CHANGE) {
+            // EPG 地址变更：由直播模块下次加载时读取最新 EPG_URL
+            LiveRepository.get().markStale();
         }
     }
 
@@ -1142,11 +1154,12 @@ public class HomeActivity extends BaseActivity {
 
     /** 首页今日精选已有内容时由 UserFragment 调用：动画放满最短时长后立即淡出 */
     public void onHomeContentReady() {
-        if (splashContentReady || splashOverlay == null || splashOverlay.getVisibility() != View.VISIBLE) return;
+        if (splashContentReady || splashOverlay == null || splashOverlay.getVisibility() == View.VISIBLE) return;
         splashContentReady = true;
         long wait = SPLASH_MIN_MS - (android.os.SystemClock.elapsedRealtime() - splashStartAt);
         splashOverlay.removeCallbacks(splashDismiss);
         splashOverlay.postDelayed(splashDismiss, Math.max(0, wait));
+        splashOverlay.removeCallbacks(splashDismiss);
     }
 
     private void dismissSplash() {
