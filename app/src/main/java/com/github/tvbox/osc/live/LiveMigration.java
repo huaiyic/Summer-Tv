@@ -78,7 +78,7 @@ public final class LiveMigration {
                         int scale = readLegacyScale(Hawk.get(name));
                         if (scale == Integer.MIN_VALUE) continue;
                         if (!LivePlayerManager.hasScaleFor(item.getChannelKey())) {
-                            LivePlayerManager.putScale(item.getChannelKey(), item.getChannelKey(), defaultScale);
+                            LivePlayerManager.putScale(item.getChannelKey(), scale, defaultScale);
                         }
                         Hawk.delete(name);
                         migrated++;
