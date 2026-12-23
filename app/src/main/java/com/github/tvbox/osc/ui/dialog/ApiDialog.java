@@ -144,6 +144,8 @@ public class ApiDialog extends BaseDialog {
                 Hawk.put(HawkConfig.PROXY_SERVER, newProxyServer);
 
                 boolean apiChanged = !newApi.isEmpty() && !newApi.equals(oldApi);
+                // 点播地址被清空（恢复内置默认源）也视为一次有效变更，需要重载配置
+                boolean apiCleared = !oldApi.isEmpty() && newApi.isEmpty();
                 if (apiChanged) {
                     ArrayList<String> history = Hawk.get(HawkConfig.API_HISTORY, new ArrayList<String>());
                     if (!history.contains(newApi))
@@ -151,6 +153,15 @@ public class ApiDialog extends BaseDialog {
                     if (history.size() > 20)
                         history.remove(20);
                     Hawk.put(HawkConfig.API_HISTORY, history);
+                    // 点播地址写入 Hawk 后再通知重载，避免回调里读到旧值
+                    Hawk.put(HawkConfig.API_URL, newApi);
+                    if (listener != null) {
+                        listener.onchange(newApi);
+                    }
+                    dismiss();
+                } else if (apiCleared) {
+                    Hawk.put(HawkConfig.API_URL, newApi);
+                    EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_API_URL_CHANGE, newApi));
                     if (listener != null) {
                         listener.onchange(newApi);
                     }
