@@ -99,8 +99,8 @@ public class RemoteServer extends NanoHTTPD {
     }
 
     public RemoteServer(int port, Context context) {
-        // 仅绑定本机回环地址：已关闭自定义源扫码推送，局域网与外部设备无法访问此服务
-        super("127.0.0.1", port);
+        // 绑定所有网卡，允许局域网设备通过扫码/网页推送自定义源
+        super(port);
         mContext = context;
         addGetRequestProcess();
         addPostRequestProcess();
@@ -252,7 +252,7 @@ public class RemoteServer extends NanoHTTPD {
     }
     @Override
     public Response serve(IHTTPSession session) {
-        // 服务已收口至 127.0.0.1 回环监听；保留私有网段校验作为纵深防御，拒绝任何非本地来源请求。
+        // 保留私有网段校验作为纵深防御，拒绝任何非本地/非内网来源请求。
         if (!isPrivateClient(session)) {
             return NanoHTTPD.newFixedLengthResponse(Response.Status.FORBIDDEN,
                     NanoHTTPD.MIME_PLAINTEXT, "forbidden");

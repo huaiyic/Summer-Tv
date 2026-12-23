@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 关于页（第三轮重构）：替代原 AboutDialog。左侧应用名与版本，右侧可滚动的说明正文；
-     正文复用 about_content，保证与 README / NOTICE 的披露一致。遥控器上下键滚动正文。 -->
+<!-- 关于页：左侧应用名与版本，右侧可滚动的说明正文；遥控器上下键滚动正文。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -67,12 +66,30 @@
             android:textAppearance="@style/TextAppearance.Summer.Caption"
             android:textColor="@color/st_text_tertiary" />
 
+        <!-- 自定义配置源入口 -->
+        <TextView
+            android:id="@+id/aboutCustomSource"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/st_pill_height"
+            android:layout_marginTop="@dimen/vs_14"
+            android:background="@drawable/st_button_pill"
+            android:focusable="true"
+            android:gravity="center"
+            android:minWidth="@dimen/vs_240"
+            android:nextFocusRight="@id/aboutScroll"
+            android:paddingLeft="@dimen/st_button_padding_h"
+            android:paddingRight="@dimen/st_button_padding_h"
+            android:singleLine="true"
+            android:text="@string/about_custom_source"
+            android:textColor="@color/st_button_text"
+            android:textSize="@dimen/st_text_body" />
+
         <!-- 使用声明：首次使用时同意过的免责提示，可在这里随时再看 -->
         <TextView
             android:id="@+id/aboutDisclaimer"
             android:layout_width="wrap_content"
             android:layout_height="@dimen/st_pill_height"
-            android:layout_marginTop="@dimen/vs_14"
+            android:layout_marginTop="@dimen/vs_10"
             android:background="@drawable/st_button_pill"
             android:focusable="true"
             android:gravity="center"
@@ -103,7 +120,7 @@
             android:textColor="@color/st_button_text"
             android:textSize="@dimen/st_text_body" />
 
-        <!-- 设置页移除后，匿名统计开关放在这里（默认开启，下方一行说明；重新开启前弹说明确认） -->
+        <!-- 匿名统计开关 -->
         <TextView
             android:id="@+id/aboutAnalytics"
             android:layout_width="wrap_content"

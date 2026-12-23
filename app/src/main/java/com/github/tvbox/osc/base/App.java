@@ -160,19 +160,12 @@ public class App extends MultiDexApplication {
     private void initParams() {
         // Hawk
         Hawk.init(this).build();
-        // 直播数据迁移（线路记忆按 URL、超时 / 画面比例 / 解码映射，清掉已隐藏的自定义直播地址）。
-        // 必须在下面读取旧 LIVE_URL 之前执行，否则旧地址会被恢复回去。
+        // 直播数据迁移（线路记忆按 URL、超时 / 画面比例 / 解码映射）
         LiveMigration.run();
         boolean hadDebugOpen = Hawk.contains(HawkConfig.DEBUG_OPEN);
         boolean oldDebugOpen = Hawk.get(HawkConfig.DEBUG_OPEN, false);
-        String oldApiUrl = Hawk.get(HawkConfig.API_URL, "");
-        boolean wasCustomApiUrl = oldApiUrl != null && !oldApiUrl.isEmpty() && !DEFAULT_API_URL.equals(oldApiUrl);
         boolean hadHomeApi = Hawk.contains(HawkConfig.HOME_API);
         String oldHomeApi = Hawk.get(HawkConfig.HOME_API, "");
-        if (wasCustomApiUrl) {
-            // 已关闭自定义源功能：曾填过自定义源的老用户平滑切回内置默认源，同时清掉旧自定义源的站点 key
-            oldHomeApi = DEFAULT_HOME_SOURCE_KEY;
-        }
         if ("ffzy".equals(oldHomeApi) && !Hawk.get("home_api_movie_default_migrated", false)) {
             oldHomeApi = "";
             Hawk.put("home_api_movie_default_migrated", true);
@@ -195,8 +188,10 @@ public class App extends MultiDexApplication {
             Hawk.put(VOD_DEFAULT_EXO_MIGRATED, true);
         }
         Hawk.put(HawkConfig.DEBUG_OPEN, false);
-        Hawk.put(HawkConfig.API_URL, DEFAULT_API_URL);
-        Hawk.put(HawkConfig.LIVE_URL, DEFAULT_LIVE_URL);
+        // 未填过自定义点播源时才落内置默认源；已有自定义 API_URL 保留
+        if (!Hawk.contains(HawkConfig.API_URL)) {
+            Hawk.put(HawkConfig.API_URL, DEFAULT_API_URL);
+        }
         Hawk.put(HawkConfig.HOME_API, DEFAULT_HOME_SOURCE_KEY);
 
         // 首页选项
@@ -213,7 +208,6 @@ public class App extends MultiDexApplication {
         Hawk.put(HawkConfig.PLAY_TYPE, DEFAULT_VOD_PLAYER_TYPE);              //点播: 0=系统, 1=IJK, 2=Exo
         Hawk.put(HawkConfig.LIVE_PLAYER_TYPE, DEFAULT_LIVE_PLAYER_TYPE);       //直播: 0=系统, 1=IJK, 2=Exo
         if (hadDebugOpen) Hawk.put(HawkConfig.DEBUG_OPEN, oldDebugOpen);
-        // 固定使用内置默认点播源与直播源，不再恢复自定义 API_URL / LIVE_URL
         if (hadHomeApi) Hawk.put(HawkConfig.HOME_API, oldHomeApi);
         // 精简后无设置页切换入口，老设备遗留的站点推荐（固定 20 条且含动漫）统一收敛为豆瓣影剧无限流
         Hawk.put(HawkConfig.HOME_REC, 0);
@@ -249,9 +243,6 @@ public class App extends MultiDexApplication {
 
     /**
      * 第三轮设置精简的一次性迁移。必须在上面的旧值恢复之后执行，否则会被旧值覆盖。
-     *
-     * <p>主题、搜索展示、配置地址、直播地址的入口都已隐藏，老用户留着的非默认值无处可改，
-     * 统一回到默认；首页固定网格样式（单行样式无法全屏展示今日精选）。
      */
     private void migrateSimplifiedSettings() {
         if (Hawk.get(SIMPLIFIED_SETTINGS_MIGRATED, false)) return;
@@ -260,17 +251,11 @@ public class App extends MultiDexApplication {
         Hawk.put(HawkConfig.HOME_REC_STYLE, true);
         // 窗口预览入口已隐藏；预览模式下没有失败自动换线 / 换源，统一关掉
         Hawk.put(HawkConfig.SHOW_PREVIEW, false);
-        Hawk.put(HawkConfig.API_URL, DEFAULT_API_URL);
-        Hawk.put(HawkConfig.LIVE_URL, DEFAULT_LIVE_URL);
-        Hawk.delete(HawkConfig.LIVE_HISTORY);
         Hawk.put(SIMPLIFIED_SETTINGS_MIGRATED, true);
     }
 
     /**
      * IJK(1) 与阿里云(3) 的 native 库已不在 APK 内，把选中它们的老用户迁到 Exo。
-     *
-     * <p>不迁移的话，升级后设置页仍显示 IJK，播放走 PlayerHelper 的兜底改用 Exo，
-     * 显示与实际不符。
      */
     private void migrateUnavailablePlayerType() {
         if (Hawk.get(UNAVAILABLE_PLAYER_MIGRATED, false)) return;

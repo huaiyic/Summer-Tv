@@ -51,9 +51,6 @@ public final class LiveMigration {
             int old = Hawk.get(HawkConfig.LIVE_PLAYER_TYPE, LivePlayerManager.PLAYER_SYSTEM);
             Hawk.put(HawkConfig.LIVE_PLAYER_TYPE, LivePlayerManager.sanitizePlayerType(old));
         }
-        // 3) 直播源固化为内置源：清掉用户自定义的直播地址和历史
-        Hawk.delete(HawkConfig.LIVE_URL);
-        Hawk.delete(HawkConfig.LIVE_HISTORY);
     }
 
     /** 旧下标 0..6 → 新下标 0..4；25s / 30s 归到 20s，非法值回到默认 10s */
@@ -65,7 +62,7 @@ public final class LiveMigration {
     /**
      * 把旧版「以频道名为 Hawk 键」的播放器配置迁移到画面比例 Map。
      *
-     * <p>Hawk 不能枚举键，只能拿当前列表里每个频道的名字和别名（合并前的原始名）逐个尝试。
+     * <p>Hawk 不能枚举键，只能拿当前列表里每个频道的名字和别名（合并前的原始名）逐个尝试，
      * 只处理形如 {"pl":..,"sc":..} 的值，避免误删同名的其他配置。可重复执行。
      */
     public static void migrateChannelScales(List<LiveChannelGroup> groups) {
