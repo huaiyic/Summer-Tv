@@ -8,12 +8,14 @@ import com.github.catvod.net.OkHttp;
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.base.App;
 import com.github.tvbox.osc.bean.LiveChannelGroup;
+import com.github.tvbox.osc.util.HawkConfig;
 import com.github.tvbox.osc.util.LOG;
 import com.github.tvbox.osc.util.LiveSourceMemory;
 import com.github.tvbox.osc.util.MD5;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.orhanobut.hawk.Hawk;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -39,6 +41,7 @@ import okhttp3.Response;
  *   <li>用户维护的 iptv-api 结果（冷启动远程刷新后的磁盘缓存，没有缓存时用打包的 user_result）；</li>
  *   <li>打包的 verified_live_fallback；</li>
  *   <li>打包的 live_curated（经 tools/live-check 检测的公开免费源）；</li>
+ *   <li>用户在自定义源对话框填写的直播订阅（Hawk LIVE_URL）；</li>
  *   <li>配置 JSON 自带的 lives：内联列表直接合并；地址形式的下载后合并，带磁盘缓存，失败时只用内置源。</li>
  * </ol>
  * 解析在后台线程完成，结果通过回调交给主线程。远程刷新或配置变化只把列表标记为过期，
@@ -81,7 +84,7 @@ public final class LiveRepository {
         return groups;
     }
 
-    /** 下次 load 时重新解析 */
+    /** 下次 load 时重新加载 */
     public void markStale() {
         stale = true;
     }
@@ -156,6 +159,11 @@ public final class LiveRepository {
         appendEntries(entries, "remote", readRemoteLive(), false);
         appendEntries(entries, "verified", readRaw(R.raw.verified_live_fallback), false);
         appendEntries(entries, "curated", readRaw(R.raw.live_curated), false);
+        // 用户在自定义源对话框填写的直播订阅
+        String customLive = Hawk.get(HawkConfig.LIVE_URL, "");
+        if (customLive != null && !customLive.trim().isEmpty()) {
+            appendEntries(entries, "custom", readConfigLive(customLive.trim()), true);
+        }
         JsonArray inline = configInlineLives;
         if (inline != null) entries.addAll(parseInlineLives(inline));
         String url = configLiveUrl;
@@ -248,7 +256,7 @@ public final class LiveRepository {
     }
 
     /**
-     * 配置自带的订阅地址：有缓存先用缓存，并在后台刷新缓存（下次进入生效）；
+     * 订阅地址：有缓存先用缓存，并在后台刷新缓存（下次进入生效）；
      * 没有缓存时同步下载一次，失败则只用内置源。
      */
     private String readConfigLive(final String url) {
