@@ -7,14 +7,18 @@ import com.github.tvbox.osc.BuildConfig;
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.base.BaseActivity;
 import com.github.tvbox.osc.commercial.MonetizationManager;
+import com.github.tvbox.osc.event.RefreshEvent;
+import com.github.tvbox.osc.ui.dialog.ApiDialog;
 import com.github.tvbox.osc.ui.dialog.TipDialog;
 import com.github.tvbox.osc.ui.tv.Motion;
 import com.github.tvbox.osc.update.UpdateManager;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 
+import org.greenrobot.eventbus.EventBus;
+
 /**
  * 关于页：应用名、版本和 about_content（简介、内容声明、隐私、开源说明）。
- * 设置页整体移除后由它承载使用声明、检查更新与匿名统计开关。
+ * 承载自定义配置源入口、使用声明、检查更新与匿名统计开关。
  */
 public class AboutActivity extends BaseActivity {
 
@@ -30,6 +34,7 @@ public class AboutActivity extends BaseActivity {
         version.setText(getString(R.string.about_version, BuildConfig.VERSION_NAME));
         findViewById(R.id.aboutScroll).requestFocus();
 
+        View customSourceBtn = findViewById(R.id.aboutCustomSource);
         View disclaimerBtn = findViewById(R.id.aboutDisclaimer);
         View updateBtn = findViewById(R.id.aboutUpdate);
         TextView analytics = findViewById(R.id.aboutAnalytics);
@@ -37,9 +42,21 @@ public class AboutActivity extends BaseActivity {
             if (hasFocus) Motion.focusButton(v);
             else Motion.unfocus(v);
         };
+        customSourceBtn.setOnFocusChangeListener(buttonFocus);
         disclaimerBtn.setOnFocusChangeListener(buttonFocus);
         updateBtn.setOnFocusChangeListener(buttonFocus);
         analytics.setOnFocusChangeListener(buttonFocus);
+
+        customSourceBtn.setOnClickListener(v -> {
+            FastClickCheckUtil.check(v);
+            ApiDialog dialog = new ApiDialog(this);
+            dialog.setOnListener(api -> {
+                EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_API_URL_CHANGE, api));
+                dialog.dismiss();
+            });
+            dialog.setOnSavedListener(() -> dialog.dismiss());
+            dialog.show();
+        });
 
         disclaimerBtn.setOnClickListener(v -> {
             FastClickCheckUtil.check(v);
