@@ -35,12 +35,18 @@ public class InputRequestProcess implements RequestProcess {
             case "/action":
                 if (params != null && params.get("do") != null) {
                     String action = params.get("do").trim();
-                    // 已关闭手动添加自定义源功能，拒绝通过远程接口推送影视源或直播源地址
-                    if ("api".equals(action) || "live".equals(action)) {
-                        return RemoteServer.createPlainTextResponse(NanoHTTPD.Response.Status.FORBIDDEN, "custom source disabled");
-                    }
                     if (mDataReceiver != null) {
                         switch (action) {
+                            case "api": {
+                                String url = params.get("url");
+                                if (url != null) mDataReceiver.onApiReceived(url.trim());
+                                break;
+                            }
+                            case "live": {
+                                String url = params.get("url");
+                                if (url != null) mDataReceiver.onLiveReceived(url.trim());
+                                break;
+                            }
                             case "search": {
                                 String word = params.get("word");
                                 if (word != null) mDataReceiver.onTextReceived(word.trim());
