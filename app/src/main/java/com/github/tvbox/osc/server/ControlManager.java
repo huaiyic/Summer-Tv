@@ -74,21 +74,25 @@ public class ControlManager {
 
                 @Override
                 public void onApiReceived(String url) {
+                    if (url != null) Hawk.put(HawkConfig.API_URL, url.trim());
                     EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_API_URL_CHANGE, url));
                 }
 
                 @Override
                 public void onLiveReceived(String url) {
+                    if (url != null) Hawk.put(HawkConfig.LIVE_URL, url.trim());
                     EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_LIVE_URL_CHANGE, url));
                 }
 
                 @Override
                 public void onEpgReceived(String url) {
+                    if (url != null) Hawk.put(HawkConfig.EPG_URL, url.trim());
                     EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_EPG_URL_CHANGE, url));
                 }
 
                 @Override
                 public void onProxysReceived(String url) {
+                    if (url != null) Hawk.put(HawkConfig.PROXY_SERVER, url.trim());
                     EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_PROXYS_CHANGE, url));
                 }
 
